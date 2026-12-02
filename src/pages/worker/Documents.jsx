@@ -42,7 +42,7 @@ export default function WorkerDocuments() {
     <div className="space-y-5">
       <PageHeader title="Documentos" subtitle="Certificados y desprendibles de pago al instante." />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {cards.map((c) => (
           <button key={c.title} onClick={c.onClick} className="group rounded-2xl border border-slate-200/70 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-brand-200">
             <span className={`grid h-10 w-10 place-items-center rounded-xl ${c.tone}`}>
@@ -54,7 +54,7 @@ export default function WorkerDocuments() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader title="Desprendibles de pago" subtitle="Últimos 5 periodos" icon={Receipt} />
           <div className="mt-2 divide-y divide-slate-100 pb-2">

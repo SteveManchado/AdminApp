@@ -9,7 +9,7 @@ import { lastMonths, monthLabel, monthSummary } from '../../lib/payroll'
 import { moneyShort, money, fmtDay, fmtTime, isoDate } from '../../lib/format'
 
 const tip = { contentStyle: { borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 } }
-const PRESENCE_COLORS = { working: '#10b981', break: '#f59e0b', pending: '#cbd5e1', ausente: '#f43f5e', vacaciones: '#8b5cf6', licencia: '#a78bfa', done: '#38bdf8', off: '#e2e8f0' }
+const PRESENCE_COLORS = { permiso: '#c084fc', working: '#10b981', break: '#f59e0b', pending: '#cbd5e1', ausente: '#f43f5e', vacaciones: '#8b5cf6', licencia: '#a78bfa', done: '#38bdf8', off: '#e2e8f0' }
 
 export default function AdminDashboard() {
   const { state, presence, empById, me } = useApp()
@@ -47,15 +47,15 @@ export default function AdminDashboard() {
         actions={<Link to="/admin/aprobaciones"><Button icon={Inbox}>Revisar {pending.length} pendientes</Button></Link>}
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="En turno ahora" value={`${onShift}/${expected}`} hint={`${counts.break || 0} en descanso`} icon={Users} tone="emerald" />
         <Stat label="Solicitudes pendientes" value={pending.length} hint="por aprobar" icon={Inbox} tone="amber" />
         <Stat label="Costo nómina del mes" value={moneyShort(current.gross + current.employer)} trend={`${delta > 0 ? '+' : ''}${delta}%`} hint="vs mes anterior" icon={Wallet} />
         <Stat label="Puntualidad (30 días)" value={`${punctuality}%`} hint="llegadas a tiempo" icon={Target} tone="sky" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
           <CardHeader title="Asistencia últimos 14 días" subtitle="Registros por estado" icon={Activity} />
           <div className="h-64 px-2 pb-3 pt-4">
             <ResponsiveContainer>
@@ -98,8 +98,8 @@ export default function AdminDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
           <CardHeader title="Solicitudes por aprobar" action={<Link to="/admin/aprobaciones" className="flex items-center text-xs font-semibold text-brand-600">Ver bandeja <ChevronRight size={14} /></Link>} />
           <div className="mt-2 divide-y divide-slate-100 pb-2">
             {pending.slice(0, 5).map((q) => (

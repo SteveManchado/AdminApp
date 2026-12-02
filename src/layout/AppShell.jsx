@@ -45,9 +45,9 @@ export default function AppShell({ nav, role }) {
     cx('group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition', isActive ? 'bg-white/10 text-white' : 'text-indigo-200/80 hover:bg-white/5 hover:text-white')
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:pl-60 xl:pl-64">
       {/* Sidebar escritorio */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-gradient-to-b from-[#1e1b4b] to-[#13113a] px-4 py-5 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col xl:w-64 bg-gradient-to-b from-[#1e1b4b] to-[#13113a] px-4 py-5 lg:flex">
         <div className="px-2">
           <Logo light />
         </div>

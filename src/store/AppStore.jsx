@@ -3,7 +3,7 @@ import { buildSeed, livePresence } from '../data/seed'
 import { isoDate, todayISO, parseISO } from '../lib/format'
 import { REQUEST_TYPES } from '../data/config'
 
-const KEY = 'kairo-demo-state-v3'
+const KEY = 'kairo-demo-state-v7'
 const SESSION_KEY = 'kairo-session'
 const Ctx = createContext(null)
 
@@ -13,7 +13,7 @@ function load() {
     if (raw) {
       const s = JSON.parse(raw)
       const age = (Date.now() - parseISO(s.seededOn).getTime()) / 86400000
-      if (s.version === 3 && age < 5) return s
+      if (s.version === 7 && age < 5) return s
     }
   } catch {
     /* almacenamiento no disponible */
@@ -36,20 +36,57 @@ function reducer(state, a) {
       const prev = state.clock[a.empId]?.date === today ? state.clock[a.empId] : null
       const now = Date.now()
       let next
-      if (a.action === 'in') next = { date: today, status: 'working', in: now, breaks: [] }
+      if (a.action === 'in') next = { date: today, status: 'working', in: now, breaks: [], sede: a.sede, photo: a.photo || null, geo: a.geo || null }
       else if (a.action === 'break') next = { ...prev, status: 'break', breaks: [...prev.breaks, { start: now }] }
-      else if (a.action === 'resume') next = { ...prev, status: 'working', breaks: prev.breaks.map((b, i, arr) => (i === arr.length - 1 ? { ...b, end: now } : b)) }
-      else if (a.action === 'out') {
+      else if (a.action === 'resume' || a.action === 'permisoBack') next = { ...prev, status: 'working', breaks: prev.breaks.map((b, i, arr) => (i === arr.length - 1 ? { ...b, end: now } : b)) }
+      else if (a.action === 'permiso' && a.returns) next = { ...prev, status: 'permiso', permisoId: a.requestId, permisoReturn: a.returns, permisoEta: a.eta || null, breaks: [...prev.breaks, { start: now, kind: 'permiso' }] }
+      if (a.action === 'out' || (a.action === 'permiso' && !a.returns)) {
         const breaks = prev.breaks.map((b) => (b.end ? b : { ...b, end: now }))
-        next = { ...prev, status: 'done', out: now, breaks }
+        next = { ...prev, status: 'done', out: now, breaks, ...(a.action === 'permiso' ? { endedBy: 'permiso', permisoId: a.requestId } : {}) }
         const emp = state.employees.find((e) => e.id === a.empId)
         const breakMins = breaks.reduce((s, b) => s + (b.end - b.start) / 60000, 0)
         const worked = (now - prev.in) / 60000 - breakMins
-        const rec = { id: uid('A'), empId: a.empId, date: today, shift: emp.shift, status: 'ok', in: prev.in, out: now, breaks, breakMins: Math.round(breakMins), workedMins: Math.round(worked), lateMins: 0, overtimeMins: Math.max(0, Math.round(worked - 480)), live: true }
+        const rec = { id: uid('A'), empId: a.empId, date: today, shift: emp.shift, status: 'ok', sede: prev.sede || emp.sede, photo: prev.photo, geo: prev.geo, in: prev.in, out: now, breaks, breakMins: Math.round(breakMins), workedMins: Math.round(worked), lateMins: 0, overtimeMins: Math.max(0, Math.round(worked - 480)), live: true, permiso: a.action === 'permiso' || prev.breaks.some((b) => b.kind === 'permiso') }
         return { ...state, clock: { ...state.clock, [a.empId]: next }, attendance: [...state.attendance.filter((x) => !(x.empId === a.empId && x.date === today)), rec] }
       }
       return { ...state, clock: { ...state.clock, [a.empId]: next } }
     }
+
+    case 'permiso/validate': {
+      const emp = state.employees.find((e) => e.id === a.empId)
+      return { ...state, permisoChecks: { ...(state.permisoChecks || {}), [`${a.empId}-${today}`]: Date.now() }, audit: log(`Validó la salida a permiso de ${emp.name}`) }
+    }
+
+    case 'activity/create': {
+      const act = { id: uid('AC'), status: 'registrada', createdAt: Date.now(), evidence: [], ...a.data }
+      let tasks = state.tasks
+      if (a.completeTask) tasks = tasks.map((t) => (t.id === a.completeTask ? { ...t, status: 'completada', completedAt: Date.now() } : t))
+      return { ...state, tasks, activities: [act, ...state.activities] }
+    }
+
+    case 'activity/delete':
+      return { ...state, activities: state.activities.filter((x) => x.id !== a.id) }
+
+    case 'activity/review': {
+      const act = state.activities.find((x) => x.id === a.id)
+      const emp = state.employees.find((e) => e.id === act.empId)
+      return {
+        ...state,
+        activities: state.activities.map((x) => (x.id === a.id ? { ...x, status: a.status, comment: a.comment || '', reviewedAt: Date.now() } : x)),
+        audit: log(`${a.status === 'validada' ? 'Validó' : 'Observó'} la actividad “${act.title}” de ${emp.name}`),
+      }
+    }
+
+    case 'task/create': {
+      const created = a.empIds.map((empId) => ({ id: uid('T'), empId, status: 'pendiente', createdAt: Date.now(), completedAt: null, assignedBy: ADMIN_NAME, ...a.data }))
+      return { ...state, tasks: [...created, ...state.tasks], audit: log(`Asignó la tarea “${a.data.title}” a ${a.empIds.length} colaborador(es)`) }
+    }
+
+    case 'task/status':
+      return { ...state, tasks: state.tasks.map((t) => (t.id === a.id ? { ...t, status: a.status, completedAt: a.status === 'completada' ? Date.now() : null } : t)) }
+
+    case 'task/delete':
+      return { ...state, tasks: state.tasks.filter((t) => t.id !== a.id), audit: log('Eliminó una tarea asignada') }
 
     case 'request/create': {
       const req = { id: uid('R'), status: 'pendiente', createdAt: Date.now(), ...a.data }

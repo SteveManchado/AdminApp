@@ -1,30 +1,35 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
-import { Search, Download } from 'lucide-react'
+import { Search, Download, CalendarClock, ShieldCheck } from 'lucide-react'
 import { useApp } from '../../store/AppStore'
 import { Avatar, Badge, Button, Card, CardHeader, PageHeader, Tabs, Empty, PRESENCE } from '../../components/ui'
 import { ATT_STATUS } from '../worker/Shift'
-import { SHIFTS } from '../../data/config'
+import { SHIFTS, SEDES } from '../../data/config'
 import { fmtDay, fmtTime, hm, isoDate, cx } from '../../lib/format'
+import { returnText } from '../../components/RequestItem'
+import CheckInDetail, { GeoBadge } from '../../components/CheckInDetail'
 
 const tip = { contentStyle: { borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 12 } }
 
 export default function AdminAttendance() {
-  const { state, presence, empById, clockFor, toast } = useApp()
+  const { state, presence, empById, clockFor, toast, dispatch, today } = useApp()
+  const permisoToday = (empId) => state.requests.find((q) => q.empId === empId && q.status === 'aprobada' && q.startTime && q.from === today && ['permiso', 'licencia'].includes(q.type))
   const [tab, setTab] = useState('vivo')
   const [q, setQ] = useState('')
   const [area, setArea] = useState('todas')
   const [status, setStatus] = useState('todos')
   const [days, setDays] = useState(14)
+  const [sede, setSede] = useState('todas')
+  const [verify, setVerify] = useState(null)
   const areas = [...new Set(state.employees.map((e) => e.area))]
-  const matchEmp = (e) => (area === 'todas' || e.area === area) && e.name.toLowerCase().includes(q.toLowerCase())
+  const matchEmp = (e, s = e.sede) => (area === 'todas' || e.area === area) && (sede === 'todas' || s === sede) && e.name.toLowerCase().includes(q.toLowerCase())
 
-  const live = state.employees.filter(matchEmp).map((e) => ({ e, p: presence(e), c: clockFor(e.id) }))
+  const live = state.employees.map((e) => ({ e, p: presence(e), c: clockFor(e.id) })).filter(({ e, c }) => matchEmp(e, c?.sede || e.sede))
   const since = isoDate(new Date(Date.now() - days * 86400000))
   const records = useMemo(
-    () => state.attendance.filter((a) => a.date >= since && (status === 'todos' || a.status === status) && matchEmp(empById[a.empId])).sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [state.attendance, since, status, area, q], // eslint-disable-line
+    () => state.attendance.filter((a) => a.date >= since && (status === 'todos' || a.status === status) && matchEmp(empById[a.empId], a.sede)).sort((a, b) => (a.date < b.date ? 1 : -1)),
+    [state.attendance, since, status, area, q, sede], // eslint-disable-line
   )
 
   const byArea = useMemo(() => {
@@ -57,6 +62,10 @@ export default function AdminAttendance() {
         <option value="todas">Todas las áreas</option>
         {areas.map((a) => <option key={a}>{a}</option>)}
       </select>
+      <select className="input sm:w-48" value={sede} onChange={(e) => setSede(e.target.value)}>
+        <option value="todas">Todas las sedes</option>
+        {Object.values(SEDES).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
     </div>
   )
 
@@ -69,30 +78,56 @@ export default function AdminAttendance() {
         <>
           {filters}
           <div className="flex flex-wrap gap-2">
-            {['working', 'break', 'pending', 'ausente', 'vacaciones', 'done', 'off'].map((k) => {
+            {['working', 'break', 'permiso', 'pending', 'ausente', 'vacaciones', 'done', 'off'].map((k) => {
               const n = live.filter((x) => x.p === k).length
               return n ? <Badge key={k} tone={PRESENCE[k].tone} dot>{PRESENCE[k].label}: {n}</Badge> : null
             })}
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {live.map(({ e, p, c }) => (
-              <Link key={e.id} to={`/admin/empleados/${e.id}`}>
-                <Card className="flex items-center gap-3 p-3.5 transition hover:border-brand-200">
-                  <div className="relative">
-                    <Avatar emp={e} size={42} />
-                    <span className={cx('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-white', { working: 'bg-emerald-500', break: 'bg-amber-400', ausente: 'bg-rose-500', vacaciones: 'bg-violet-500', licencia: 'bg-violet-500', done: 'bg-sky-400' }[p] || 'bg-slate-300')} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold">{e.name}</p>
-                    <p className="truncate text-xs text-slate-500">{SHIFTS[e.shift].name} · {SHIFTS[e.shift].start}–{SHIFTS[e.shift].end}</p>
-                  </div>
-                  <div className="text-right">
-                    <Badge tone={PRESENCE[p].tone}>{PRESENCE[p].label}</Badge>
-                    {c && <p className="tabular mt-1 text-[11px] text-slate-400">desde {fmtTime(c.in)}</p>}
-                  </div>
-                </Card>
-              </Link>
-            ))}
+            {live.map(({ e, p, c }) => {
+              const perm = permisoToday(e.id)
+              const showPerm = perm && (p === 'permiso' || c?.endedBy === 'permiso' || c?.breaks.some((b) => b.kind === 'permiso'))
+              const validated = state.permisoChecks?.[`${e.id}-${today}`]
+              return (
+                <Link key={e.id} to={`/admin/empleados/${e.id}`}>
+                  <Card className={cx('p-3.5 transition hover:border-brand-200', p === 'permiso' && 'border-violet-200')}>
+                    <div className="flex items-center gap-3">
+                      <div className="relative">
+                        <Avatar emp={e} size={42} />
+                        <span className={cx('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full ring-2 ring-white', { working: 'bg-emerald-500', break: 'bg-amber-400', ausente: 'bg-rose-500', vacaciones: 'bg-violet-500', licencia: 'bg-violet-500', permiso: 'bg-fuchsia-400', done: 'bg-sky-400' }[p] || 'bg-slate-300')} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold">{e.name}</p>
+                        <p className="truncate text-xs text-slate-500">{SHIFTS[e.shift].start}–{SHIFTS[e.shift].end} · {SEDES[c?.sede || e.sede].short}</p>
+                      </div>
+                      <div className="text-right">
+                        <Badge tone={PRESENCE[p].tone}>{PRESENCE[p].label}</Badge>
+                        {c && <p className="tabular mt-1 text-[11px] text-slate-400">desde {fmtTime(c.in)}</p>}
+                        {c?.geo && <GeoBadge geo={c.geo} className="mt-1" onClick={(ev) => { ev.preventDefault(); setVerify({ rec: { ...c, date: today }, emp: e }) }} />}
+                      </div>
+                    </div>
+                    {showPerm && (
+                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-violet-50 px-3 py-2 text-xs text-violet-800">
+                        <CalendarClock size={14} className="shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
+                          Permiso {perm.endTime && (c?.permisoReturn ?? perm.returns) !== 'unknown' ? `${perm.startTime}–${c?.permisoEta || perm.endTime}` : `desde ${perm.startTime}`} · {returnText(c?.permisoReturn ?? perm.returns)}
+                        </span>
+                        {validated ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-emerald-600"><ShieldCheck size={13} /> Validado</span>
+                        ) : (
+                          <button
+                            onClick={(ev) => { ev.preventDefault(); dispatch({ type: 'permiso/validate', empId: e.id }); toast(`Permiso de ${e.name.split(' ')[0]} validado`) }}
+                            className="shrink-0 rounded-lg bg-violet-600 px-2.5 py-1 font-semibold text-white hover:bg-violet-700"
+                          >
+                            Validar
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </Card>
+                </Link>
+              )
+            })}
           </div>
         </>
       )}
@@ -116,7 +151,7 @@ export default function AdminAttendance() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead className="border-y border-slate-100 bg-slate-50/70 text-left text-xs font-semibold text-slate-500">
-                <tr>{['Colaborador', 'Fecha', 'Turno', 'Entrada', 'Salida', 'Trabajado', 'Extra', 'Estado'].map((h) => <th key={h} className="whitespace-nowrap px-4 py-2.5">{h}</th>)}</tr>
+                <tr>{['Colaborador', 'Fecha', 'Turno', 'Sede', 'Verificación', 'Entrada', 'Salida', 'Trabajado', 'Extra', 'Estado'].map((h) => <th key={h} className={cx('whitespace-nowrap px-4 py-2.5', ['Turno', 'Extra'].includes(h) && 'hidden 2xl:table-cell')}>{h}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {records.slice(0, 120).map((a) => {
@@ -125,11 +160,13 @@ export default function AdminAttendance() {
                     <tr key={a.id} className="hover:bg-slate-50/60">
                       <td className="px-4 py-2.5"><div className="flex items-center gap-2"><Avatar emp={e} size={28} /><span className="whitespace-nowrap font-semibold">{e.name.split(' ').slice(0, 2).join(' ')}</span></div></td>
                       <td className="whitespace-nowrap px-4 py-2.5 capitalize">{fmtDay(a.date)}</td>
-                      <td className="px-4 py-2.5">{a.shift}</td>
-                      <td className="tabular px-4 py-2.5">{fmtTime(a.in)}</td>
-                      <td className="tabular px-4 py-2.5">{fmtTime(a.out)}</td>
+                      <td className="hidden px-4 py-2.5 2xl:table-cell">{a.shift}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5">{a.sede ? SEDES[a.sede].short : '—'}</td>
+                      <td className="px-4 py-2.5"><GeoBadge geo={a.geo} onClick={a.geo ? () => setVerify({ rec: a, emp: e }) : undefined} /></td>
+                      <td className="tabular whitespace-nowrap px-4 py-2.5">{fmtTime(a.in)}</td>
+                      <td className="tabular whitespace-nowrap px-4 py-2.5">{fmtTime(a.out)}</td>
                       <td className="tabular px-4 py-2.5 font-semibold">{a.workedMins ? hm(a.workedMins) : '—'}</td>
-                      <td className="tabular px-4 py-2.5">{a.overtimeMins ? <span className="text-violet-600">+{hm(a.overtimeMins)}</span> : '—'}</td>
+                      <td className="tabular hidden whitespace-nowrap px-4 py-2.5 2xl:table-cell">{a.overtimeMins ? <span className="text-violet-600">+{hm(a.overtimeMins)}</span> : '—'}</td>
                       <td className="px-4 py-2.5"><Badge tone={ATT_STATUS[a.status].tone} dot>{ATT_STATUS[a.status].label}{a.lateMins ? ` ${a.lateMins}m` : ''}</Badge></td>
                     </tr>
                   )
@@ -145,9 +182,12 @@ export default function AdminAttendance() {
                   <Avatar emp={e} size={34} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{e.name.split(' ').slice(0, 2).join(' ')}</p>
-                    <p className="tabular text-xs capitalize text-slate-500">{fmtDay(a.date)} · {a.in ? `${fmtTime(a.in)}–${fmtTime(a.out)}` : 'sin marcación'}</p>
+                    <p className="tabular text-xs capitalize text-slate-500">{fmtDay(a.date)} · {a.in ? `${fmtTime(a.in)}–${fmtTime(a.out)} · ${SEDES[a.sede]?.short}` : 'sin marcación'}</p>
                   </div>
-                  <Badge tone={ATT_STATUS[a.status].tone}>{ATT_STATUS[a.status].label}</Badge>
+                  <div className="flex flex-col items-end gap-1">
+                    <Badge tone={ATT_STATUS[a.status].tone}>{ATT_STATUS[a.status].label}</Badge>
+                    {a.geo && <GeoBadge geo={a.geo} onClick={() => setVerify({ rec: a, emp: e })} />}
+                  </div>
                 </div>
               )
             })}
@@ -157,7 +197,7 @@ export default function AdminAttendance() {
       )}
 
       {tab === 'analisis' && (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 xl:grid-cols-2">
           <Card>
             <CardHeader title="Puntualidad por área" subtitle={`% llegadas a tiempo · ${days} días`} />
             <div className="h-72 px-2 pb-3 pt-4">
@@ -186,9 +226,9 @@ export default function AdminAttendance() {
               </ResponsiveContainer>
             </div>
           </Card>
-          <Card className="lg:col-span-2">
+          <Card className="xl:col-span-2">
             <CardHeader title="Colaboradores con más llegadas tarde" subtitle={`Últimos ${days} días`} />
-            <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+            <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
               {ranking.map((r, i) => (
                 <div key={r.emp.id} className="flex items-center gap-3 rounded-2xl border border-slate-100 p-3">
                   <span className="w-5 text-center text-sm font-extrabold text-slate-300">{i + 1}</span>
@@ -208,6 +248,7 @@ export default function AdminAttendance() {
           </Card>
         </div>
       )}
+      {verify && <CheckInDetail rec={verify.rec} emp={verify.emp} onClose={() => setVerify(null)} />}
     </div>
   )
 }

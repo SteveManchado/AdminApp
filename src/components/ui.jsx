@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { X, Inbox } from 'lucide-react'
 import { cx, initials } from '../lib/format'
 
@@ -136,7 +137,8 @@ export function Modal({ open, onClose, title, subtitle, children, footer, wide }
     }
   }, [open, onClose])
   if (!open) return null
-  return (
+  // Portal: evita que la animación de la página atrape el modal debajo de la barra inferior
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className={cx('animate-in relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}>
@@ -153,7 +155,8 @@ export function Modal({ open, onClose, title, subtitle, children, footer, wide }
         <div className="overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="pb-safe flex flex-col-reverse gap-2 border-t border-slate-100 px-5 py-3 sm:flex-row sm:justify-end">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -214,4 +217,5 @@ export const PRESENCE = {
   ausente: { label: 'Ausente', tone: 'rose' },
   vacaciones: { label: 'Vacaciones', tone: 'violet' },
   licencia: { label: 'Licencia', tone: 'violet' },
+  permiso: { label: 'En permiso', tone: 'violet' },
 }

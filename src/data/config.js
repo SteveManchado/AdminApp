@@ -36,7 +36,40 @@ export const SHIFTS = {
   F: { id: 'F', name: 'Fin de semana', start: '07:00', end: '19:00', days: [0, 5, 6], color: '#10b981' },
 }
 
-export const DAY_NAMES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+export const SEDES = {
+  MTV: { id: 'MTV', name: 'Sede Montevideo', short: 'Montevideo', kind: 'Bodega principal', address: 'Cra. 68 # 24B-10, Bogotá', color: '#6366f1', lat: 4.6365, lng: -74.1105, radius: 150 },
+  FNZ: { id: 'FNZ', name: 'Sede Funza', short: 'Funza', kind: 'Centro de distribución', address: 'Parque Industrial San Diego, Funza', color: '#f59e0b', lat: 4.7166, lng: -74.212, radius: 200 },
+  C100: { id: 'C100', name: 'Sede Calle 100', short: 'Calle 100', kind: 'Oficinas administrativas', address: 'Cl. 100 # 19-61, Bogotá', color: '#10b981', lat: 4.6865, lng: -74.0485, radius: 120 },
+}
+
+// Funciones base por área (cada empleado puede tener funciones adicionales)
+export const AREA_FUNCTIONS = {
+  Operaciones: ['Recepción de mercancía', 'Alistamiento de pedidos', 'Conteo de inventario', 'Cargue y descargue', 'Organización de bodega', 'Reporte de novedades'],
+  'Logística': ['Programación de rutas', 'Entrega a clientes', 'Seguimiento de despachos', 'Conciliación de guías', 'Inspección de vehículo'],
+  Comercial: ['Visita a cliente', 'Elaboración de cotización', 'Seguimiento de oportunidades', 'Reunión comercial', 'Actualización del CRM'],
+  'Tecnología': ['Desarrollo de funcionalidad', 'Soporte a usuarios', 'Revisión de código', 'Mantenimiento de servidores', 'Documentación técnica'],
+  'Talento Humano': ['Liquidación de nómina', 'Proceso de selección', 'Atención a colaboradores', 'Afiliaciones a seguridad social', 'Reporte de indicadores'],
+  Finanzas: ['Conciliación bancaria', 'Causación de facturas', 'Pago a proveedores', 'Informe financiero', 'Revisión de impuestos'],
+  'Servicio al cliente': ['Atención de llamadas', 'Gestión de PQRS', 'Seguimiento de pedidos', 'Atención por chat', 'Reporte de casos'],
+}
+
+export const PRIORITY = {
+  alta: { label: 'Alta', tone: 'rose' },
+  media: { label: 'Media', tone: 'amber' },
+  baja: { label: 'Baja', tone: 'slate' },
+}
+export const TASK_STATUS = {
+  pendiente: { label: 'Pendiente', tone: 'amber' },
+  en_progreso: { label: 'En progreso', tone: 'sky' },
+  completada: { label: 'Completada', tone: 'emerald' },
+}
+export const ACTIVITY_STATUS = {
+  registrada: { label: 'Por validar', tone: 'slate' },
+  validada: { label: 'Validada', tone: 'emerald' },
+  observada: { label: 'Con observación', tone: 'rose' },
+}
+
+export const DAY_NAMES =['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 
 export const REQUEST_TYPES = {
   vacaciones: { label: 'Vacaciones', color: 'sky' },

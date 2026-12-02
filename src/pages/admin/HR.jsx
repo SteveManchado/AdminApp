@@ -78,7 +78,7 @@ export default function AdminHR() {
             </select>
             <Button icon={PlayCircle} onClick={runPayroll} disabled={running} className="sm:ml-auto">{running ? 'Liquidando…' : 'Liquidar nómina'}</Button>
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <Stat label="Colaboradores" value={slips.length} />
             <Stat label="Total devengado" value={money(totals.gross)} tone="emerald" />
             <Stat label="Total deducciones" value={money(totals.ded)} tone="rose" />
@@ -142,7 +142,7 @@ export default function AdminHR() {
               {novelties.map((n) => {
                 const e = empById[n.empId]
                 const Icon = { horas_extra: Timer, licencia: CalendarX2, prestamo: HandCoins }[n.type]
-                const label = n.type === 'horas_extra' ? `${n.hours} h extra ${n.extraType}` : n.type === 'licencia' ? `Licencia no remunerada · ${n.days} día(s)` : `Desembolso préstamo ${money(n.amount)}`
+                const label = n.type === 'horas_extra' ? `${n.hours} h extra ${n.extraType}` : n.type === 'licencia' ? `Licencia no remunerada · ${n.days ? `${n.days} día(s)` : `${n.hours} h`}` : `Desembolso préstamo ${money(n.amount)}`
                 return (
                   <div key={n.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                     <Avatar emp={e} size={34} />

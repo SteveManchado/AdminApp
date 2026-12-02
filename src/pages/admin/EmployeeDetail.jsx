@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil, Mail, Phone, BadgeCheck, CalendarDays, HeartPulse, PiggyBank, Landmark, Download, Clock3, AlarmClockOff, TrendingUp } from 'lucide-react'
+import { ArrowLeft, Pencil, Mail, Phone, BadgeCheck, CalendarDays, HeartPulse, PiggyBank, Landmark, Download, Clock3, AlarmClockOff, TrendingUp, Plus, X, MapPin } from 'lucide-react'
 import { useApp } from '../../store/AppStore'
 import { Avatar, Badge, Button, Card, CardHeader, Field, Modal, Stat, Tabs, Empty, PRESENCE } from '../../components/ui'
 import RequestItem from '../../components/RequestItem'
 import { InfoGrid } from '../worker/Profile'
 import { ATT_STATUS } from '../worker/Shift'
-import { SHIFTS } from '../../data/config'
+import { SHIFTS, SEDES } from '../../data/config'
+import { ActivityRow, TaskCard } from '../../components/ActivityBits'
 import { payslip, lastMonths, monthLabel } from '../../lib/payroll'
 import { payslipPDF, certificatePDF } from '../../lib/pdf'
 import { fmtDate, fmtDay, fmtTime, hm, money } from '../../lib/format'
@@ -28,7 +29,7 @@ export default function AdminEmployeeDetail() {
   const p = presence(e)
 
   const openEdit = () => {
-    setForm({ salary: e.salary, shift: e.shift, position: e.position, contract: e.contract, vacationBalance: e.vacationBalance })
+    setForm({ salary: e.salary, shift: e.shift, position: e.position, contract: e.contract, vacationBalance: e.vacationBalance, sede: e.sede })
     setEdit(true)
   }
   const save = () => {
@@ -60,6 +61,7 @@ export default function AdminEmployeeDetail() {
             <div className="mt-2 flex flex-wrap gap-2">
               <Badge tone="brand">{SHIFTS[e.shift].name}</Badge>
               <Badge>{e.contract}</Badge>
+              <Badge tone="violet"><MapPin size={11} /> {SEDES[e.sede].short}</Badge>
               <Badge tone="emerald">{money(e.salary)}</Badge>
             </div>
           </div>
@@ -70,14 +72,14 @@ export default function AdminEmployeeDetail() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Horas (30 turnos)" value={hm(last30.reduce((s, a) => s + a.workedMins, 0))} icon={Clock3} />
         <Stat label="Llegadas tarde" value={last30.filter((a) => a.status === 'tarde').length} icon={AlarmClockOff} tone="amber" />
         <Stat label="Tiempo extra" value={hm(last30.reduce((s, a) => s + a.overtimeMins, 0))} icon={TrendingUp} tone="violet" />
         <Stat label="Vacaciones disp." value={`${e.vacationBalance} días`} icon={CalendarDays} tone="sky" />
       </div>
 
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'historial', label: 'Histórico de permisos', count: reqs.length }, { value: 'asistencia', label: 'Asistencia' }, { value: 'nomina', label: 'Nómina' }, { value: 'datos', label: 'Datos' }]} />
+      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'historial', label: 'Histórico de permisos', count: reqs.length }, { value: 'actividades', label: 'Actividades' }, { value: 'asistencia', label: 'Asistencia' }, { value: 'nomina', label: 'Nómina' }, { value: 'datos', label: 'Datos' }]} />
 
       {tab === 'historial' && (
         <Card>
@@ -121,6 +123,7 @@ export default function AdminEmployeeDetail() {
           </div>
         </Card>
       )}
+      {tab === 'actividades' && <ActivitiesTab e={e} />}
       {tab === 'datos' && (
         <Card>
           <CardHeader title="Información del colaborador" />
@@ -144,6 +147,11 @@ export default function AdminEmployeeDetail() {
               </select>
             </Field>
             <Field label="Días de vacaciones"><input type="number" className="input" value={form.vacationBalance} onChange={(ev) => setForm({ ...form, vacationBalance: ev.target.value })} /></Field>
+            <Field label="Sede habitual" className="sm:col-span-2">
+              <select className="input" value={form.sede} onChange={(ev) => setForm({ ...form, sede: ev.target.value })}>
+                {Object.values(SEDES).map((s) => <option key={s.id} value={s.id}>{s.name} · {s.kind}</option>)}
+              </select>
+            </Field>
             {Number(form.salary) !== e.salary && (
               <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 sm:col-span-2">
                 Ajuste salarial: {money(e.salary)} → {money(form.salary)} ({(((form.salary - e.salary) / e.salary) * 100).toFixed(1)}%). Se reflejará en la próxima liquidación.
@@ -152,6 +160,60 @@ export default function AdminEmployeeDetail() {
           </div>
         )}
       </Modal>
+    </div>
+  )
+}
+
+function ActivitiesTab({ e }) {
+  const { state, dispatch, toast, today } = useApp()
+  const [fn, setFn] = useState('')
+  const acts = state.activities.filter((a) => a.empId === e.id).sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1))
+  const tasks = state.tasks.filter((t) => t.empId === e.id)
+  const add = (ev) => {
+    ev.preventDefault()
+    const v = fn.trim()
+    if (!v || e.functions.includes(v)) return
+    dispatch({ type: 'employee/update', id: e.id, patch: { functions: [...e.functions, v] } })
+    toast('Función agregada')
+    setFn('')
+  }
+  const remove = (v) => dispatch({ type: 'employee/update', id: e.id, patch: { functions: e.functions.filter((x) => x !== v) } })
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr]">
+      <div className="space-y-5">
+        <Card>
+          <CardHeader title="Funciones del cargo" subtitle="Base para que sustente su trabajo diario" />
+          <div className="p-4 sm:p-5">
+            <div className="flex flex-wrap gap-1.5">
+              {e.functions.map((x) => (
+                <span key={x} className="inline-flex items-center gap-1 rounded-full bg-brand-50 py-1 pl-3 pr-1 text-xs font-semibold text-brand-700">
+                  {x}
+                  <button onClick={() => remove(x)} className="rounded-full p-0.5 hover:bg-brand-100" aria-label={`Quitar ${x}`}><X size={12} /></button>
+                </span>
+              ))}
+            </div>
+            <form onSubmit={add} className="mt-3 flex gap-2">
+              <input className="input" value={fn} onChange={(ev) => setFn(ev.target.value)} placeholder="Nueva función…" />
+              <Button type="submit" icon={Plus} variant="soft">Agregar</Button>
+            </form>
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title="Tareas asignadas" />
+          <div className="space-y-2.5 p-4 sm:p-5">
+            {tasks.length === 0 && <p className="text-sm text-slate-500">Sin tareas asignadas.</p>}
+            {tasks.map((t) => <TaskCard key={t.id} t={t} today={today} />)}
+          </div>
+        </Card>
+      </div>
+      <Card className="self-start">
+        <CardHeader title="Actividades registradas" subtitle={`${acts.length} en total · ${hm(acts.reduce((s, a) => s + a.minutes, 0))}`} />
+        <div className="mt-2 divide-y divide-slate-100 pb-2">
+          {acts.length === 0 && <Empty title="Sin actividades" />}
+          {acts.slice(0, 30).map((a) => <ActivityRow key={a.id} a={a} />)}
+        </div>
+      </Card>
     </div>
   )
 }

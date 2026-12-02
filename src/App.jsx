@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { Home, Timer, FileClock, FolderOpen, UserRound, LayoutDashboard, Clock3, Inbox, Users, Wallet, BriefcaseBusiness, CalendarRange } from 'lucide-react'
+import { ListChecks, Home, Timer, FileClock, FolderOpen, UserRound, LayoutDashboard, Clock3, Inbox, Users, Wallet, BriefcaseBusiness, CalendarRange } from 'lucide-react'
 import { useApp } from './store/AppStore'
 import AppShell from './layout/AppShell'
 import Login from './pages/Login'
@@ -8,6 +8,8 @@ import WorkerShift from './pages/worker/Shift'
 import WorkerRequests from './pages/worker/Requests'
 import WorkerDocuments from './pages/worker/Documents'
 import WorkerProfile from './pages/worker/Profile'
+import WorkerActivities from './pages/worker/Activities'
+import AdminActivities from './pages/admin/Activities'
 import AdminDashboard from './pages/admin/Dashboard'
 import AdminAttendance from './pages/admin/Attendance'
 import AdminApprovals from './pages/admin/Approvals'
@@ -32,6 +34,7 @@ export default function App() {
   const workerNav = [
     { to: '/app', end: true, label: 'Inicio', icon: Home },
     { to: '/app/turno', label: 'Mi turno', short: 'Turno', icon: Timer },
+    { to: '/app/actividades', label: 'Actividades', short: 'Actividad', icon: ListChecks },
     { to: '/app/solicitudes', label: 'Solicitudes', icon: FileClock },
     { to: '/app/documentos', label: 'Documentos', short: 'Docs', icon: FolderOpen },
     { to: '/app/perfil', label: 'Mi perfil', icon: UserRound },
@@ -40,6 +43,7 @@ export default function App() {
     { to: '/admin', end: true, label: 'Resumen', icon: LayoutDashboard },
     { to: '/admin/asistencia', label: 'Asistencia', icon: Clock3 },
     { to: '/admin/aprobaciones', label: 'Aprobaciones', short: 'Aprobar', icon: Inbox, badge: pendingReq },
+    { to: '/admin/actividades', label: 'Actividades', short: 'Actividad', icon: ListChecks },
     { to: '/admin/finanzas', label: 'Financiero', short: 'Finanzas', icon: Wallet },
     { to: '/admin/talento', label: 'Talento Humano', icon: BriefcaseBusiness, badge: pendingDocs },
     { to: '/admin/empleados', label: 'Empleados', icon: Users },
@@ -52,6 +56,7 @@ export default function App() {
       <Route path="/app" element={<Guard role="worker"><AppShell nav={workerNav} role="worker" /></Guard>}>
         <Route index element={<WorkerHome />} />
         <Route path="turno" element={<WorkerShift />} />
+        <Route path="actividades" element={<WorkerActivities />} />
         <Route path="solicitudes" element={<WorkerRequests />} />
         <Route path="documentos" element={<WorkerDocuments />} />
         <Route path="perfil" element={<WorkerProfile />} />
@@ -60,6 +65,7 @@ export default function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="asistencia" element={<AdminAttendance />} />
         <Route path="aprobaciones" element={<AdminApprovals />} />
+        <Route path="actividades" element={<AdminActivities />} />
         <Route path="talento" element={<AdminHR />} />
         <Route path="finanzas" element={<AdminFinance />} />
         <Route path="empleados" element={<AdminEmployees />} />

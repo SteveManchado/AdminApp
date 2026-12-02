@@ -1,7 +1,8 @@
 // Generador determinista de datos de demostración.
 // Todo se calcula relativo a la fecha actual para que la demo siempre se vea "viva".
-import { SHIFTS } from './config'
+import { SHIFTS, SEDES, AREA_FUNCTIONS } from './config'
 import { isoDate, parseISO, pad } from '../lib/format'
+import { checkGeo, offset } from '../lib/geo'
 
 export function rng(seed) {
   let a = seed >>> 0
@@ -113,6 +114,8 @@ export function buildSeed(now = new Date()) {
       vacationBalance: between(3, 22),
       status: 'activo',
       role: i === 1 ? 'admin' : 'worker',
+      sede: homeSede(area, i),
+      functions: [...AREA_FUNCTIONS[area]],
     }
   })
 
@@ -173,18 +176,29 @@ export function buildSeed(now = new Date()) {
 
   // ---------- Pendientes recientes (bandeja del admin) ----------
   const pending = [
-    ['E001', { type: 'permiso', from: addDays(today, 6), to: addDays(today, 6), days: 1, hours: 4, reason: 'Cita médica especialista' }],
+    ['E001', { type: 'permiso', from: addDays(today, 6), to: addDays(today, 6), days: 1, hours: 3, startTime: '14:00', endTime: '17:00', returns: false, reason: 'Cita médica especialista', evidence: [{ name: 'orden_cita_especialista.pdf', size: 245760 }] }],
     ['E004', { type: 'vacaciones', from: addDays(today, 18), to: addDays(today, 32), days: 15, reason: 'Vacaciones de fin de año' }],
     ['E007', { type: 'horas_extra', date: addDays(today, -1), hours: 3, extraType: 'diurna', reason: 'Cierre de inventario mensual' }],
     ['E010', { type: 'horas_extra', date: addDays(today, -2), hours: 4, extraType: 'nocturna', reason: 'Cargue de contenedor urgente' }],
     ['E013', { type: 'prestamo', amount: 3_000_000, installments: 12, reason: 'Gastos educativos' }],
     ['E019', { type: 'vacaciones', from: addDays(today, 22), to: addDays(today, 29), days: 6, reason: 'Viaje familiar' }],
     ['E024', { type: 'licencia', from: addDays(today, 9), to: addDays(today, 10), days: 2, reason: 'Trámite personal fuera de la ciudad' }],
-    ['E028', { type: 'permiso', from: addDays(today, 2), to: addDays(today, 2), days: 1, hours: 3, reason: 'Diligencia bancaria' }],
+    ['E006', { type: 'licencia', from: addDays(today, 4), to: addDays(today, 4), days: 0, hours: 3, reason: 'Diligencia notarial personal' }],
+    ['E028', { type: 'permiso', from: addDays(today, 2), to: addDays(today, 2), days: 1, hours: 3, startTime: '09:00', endTime: '12:00', returns: true, reason: 'Diligencia bancaria', evidence: [{ name: 'citacion_banco.jpg', size: 512000 }] }],
     ['E015', { type: 'horas_extra', date: addDays(today, -3), hours: 5, extraType: 'dominical', reason: 'Ruta especial domingo' }],
     ['E030', { type: 'prestamo', amount: 1_800_000, installments: 6, reason: 'Reparación de vivienda' }],
   ]
   pending.forEach(([empId, data]) => requests.push({ id: id('R'), empId, status: 'pendiente', createdAt: now.getTime() - between(1, 72) * 3600000, ...data }))
+  // Permisos aprobados para hoy (estado "en permiso" en vivo y en el marcaje)
+  ;[
+    ['E001', '10:00', '12:00', true, 'Cita médica', 'orden_cita_medica.pdf'],
+    ['E019', '15:00', '17:00', false, 'Trámite notarial', 'citacion_notaria.pdf'],
+    ['E010', '17:00', '19:00', true, 'Recoger a mi hijo en el colegio', null],
+    ['E005', '09:00', '11:00', true, 'Examen de laboratorio', 'orden_laboratorio.jpg'],
+    ['E023', '13:00', null, 'unknown', 'Acompañar a familiar a urgencias', 'soporte_urgencias.pdf'],
+  ].forEach(([empId, startTime, endTime, returns, reason, file]) =>
+    requests.push({ id: id('R'), empId, type: 'permiso', status: 'aprobada', createdAt: created(today, 5), from: today, to: today, days: 1, hours: endTime ? 2 : null, startTime, endTime, returns, reason, evidence: file ? [{ name: file, size: 180000 + between(0, 600) * 1024 }] : [], reviewedBy: reviewer, reviewedAt: created(today, 2) }),
+  )
   // Vacaciones en curso hoy (para que el dashboard muestre personas ausentes)
   ;['E021', 'E017'].forEach((empId) => {
     const from = addDays(today, -between(1, 4))
@@ -217,8 +231,14 @@ export function buildSeed(now = new Date()) {
       const outTs = w.end + (overtime || between(-3, 14)) * 60000
       const breakMins = e.shift === 'ADM' ? between(55, 70) : between(25, 40)
       const breakStart = w.start + (w.mins / 2) * 60000
+      const sede = e.shift !== 'ADM' && r() < 0.12 ? pick(Object.keys(SEDES)) : e.sede
+      // Verificación de entrada: foto + GPS (≈3 % fuera del perímetro)
+      const gh = hashStr(e.id + iso)
+      const away = gh % 33 === 0
+      const pos = offset(SEDES[sede], away ? 600 + (gh % 2400) : (gh % 9) * 12, gh % 360)
+      const geo = checkGeo({ lat: +pos.lat.toFixed(6), lng: +pos.lng.toFixed(6), acc: 8 + (gh % 25) }, sede)
       attendance.push({
-        id: id('A'), empId: e.id, date: iso, shift: e.shift, status: late ? 'tarde' : 'ok',
+        id: id('A'), empId: e.id, date: iso, shift: e.shift, status: late ? 'tarde' : 'ok', sede, photo: 'seed', geo,
         in: inTs, out: outTs, breaks: [{ start: breakStart, end: breakStart + breakMins * 60000 }],
         breakMins, workedMins: Math.round((outTs - inTs) / 60000 - breakMins), lateMins: late, overtimeMins: overtime,
       })
@@ -245,15 +265,19 @@ export function buildSeed(now = new Date()) {
     { id: 'N3', title: 'Actualiza tus datos bancarios', body: 'Recuerda validar tu cuenta de nómina antes del cierre del periodo.', tag: 'Talento Humano', date: addDays(today, -6) },
   ]
 
-  return { version: 3, seededOn: today, employees, requests, loans, attendance, documents, announcements, clock: {}, audit: [] }
+  const { activities, tasks } = buildActivities(employees, attendance, today, r, id)
+  return { version: 7, seededOn: today, employees, requests, loans, attendance, activities, tasks, documents, announcements, clock: {}, audit: [] }
 }
 
 /** Estado de presencia en vivo derivado del horario (se sobrescribe con marcaciones reales). */
 export function livePresence(emp, now = Date.now(), clockOverride, requests = []) {
   if (clockOverride) return clockOverride.status === 'done' ? 'done' : clockOverride.status
   const today = isoDate(new Date(now))
-  const onLeave = requests.find((q) => q.empId === emp.id && q.status === 'aprobada' && ['vacaciones', 'licencia'].includes(q.type) && q.from <= today && today <= q.to)
+  const onLeave = requests.find((q) => q.empId === emp.id && q.status === 'aprobada' && (q.type === 'vacaciones' || (q.type === 'licencia' && q.days)) && q.from <= today && today <= q.to)
   if (onLeave) return onLeave.type === 'vacaciones' ? 'vacaciones' : 'licencia'
+  const perm = requests.find((q) => q.empId === emp.id && q.status === 'aprobada' && q.startTime && q.from === today)
+  if (perm && now >= timeOn(today, perm.startTime) && (!perm.endTime || now <= timeOn(today, perm.endTime))) return 'permiso'
+  if (perm && perm.endTime && perm.returns === false && now > timeOn(today, perm.endTime)) return 'done'
   // turno nocturno que empezó ayer
   const yesterday = isoDate(new Date(now - 86400000))
   const candidates = [today, yesterday].filter((d) => worksOn(emp.shift, d)).map((d) => shiftWindow(emp.shift, d))
@@ -269,4 +293,98 @@ export function livePresence(emp, now = Date.now(), clockOverride, requests = []
   if (now > mid - 20 * 60000 && now < mid + 40 * 60000 && h % 3 === 0) return 'break'
   if (now < active.start + 25 * 60000 && h % 7 === 0) return 'pending'
   return 'working'
+}
+
+// ---------- Sedes, actividades y tareas ----------
+function homeSede(area, i) {
+  if (['Operaciones', 'Logística'].includes(area)) return i % 3 === 0 ? 'FNZ' : 'MTV'
+  return 'C100'
+}
+
+const DESC = {
+  Operaciones: ['Se procesaron {n} estibas sin novedad', 'Alistamiento de {n} pedidos para ruta norte', 'Conteo cíclico de {n} referencias en pasillo B', 'Descargue de {n} cajas del proveedor', 'Reubicación de {n} posiciones en estantería'],
+  'Logística': ['Ruta con {n} entregas efectivas', 'Seguimiento a {n} despachos en tránsito', 'Conciliación de {n} guías con la transportadora', 'Programación de {n} vehículos para mañana'],
+  Comercial: ['Reunión con cliente, {n} oportunidades identificadas', 'Envío de {n} cotizaciones', 'Seguimiento telefónico a {n} prospectos', 'Actualización de {n} registros en el CRM'],
+  'Tecnología': ['Atención de {n} tickets de soporte', 'Despliegue de mejora en módulo de inventario ({n} cambios)', 'Revisión de {n} solicitudes de cambio', 'Actualización de {n} equipos'],
+  'Talento Humano': ['Revisión de {n} novedades de nómina', 'Entrevista a {n} candidatos', 'Atención de {n} consultas de colaboradores', 'Gestión de {n} afiliaciones'],
+  Finanzas: ['Conciliación de {n} movimientos bancarios', 'Causación de {n} facturas', 'Programación de {n} pagos a proveedores', 'Revisión de {n} soportes contables'],
+  'Servicio al cliente': ['Atención de {n} llamadas entrantes', 'Cierre de {n} PQRS', 'Seguimiento a {n} pedidos con retraso', 'Atención de {n} chats'],
+}
+const EVIDENCE = {
+  Operaciones: ['foto_estibas.jpg', 'acta_conteo.pdf', 'registro_cargue.jpg', 'planilla_recepcion.pdf'],
+  'Logística': ['guia_firmada.jpg', 'planilla_ruta.pdf', 'foto_entrega.jpg', 'checklist_vehiculo.pdf'],
+  Comercial: ['cotizacion_cliente.pdf', 'acta_reunion.docx', 'captura_crm.png'],
+  'Tecnología': ['captura_ticket.png', 'informe_despliegue.pdf', 'log_cambios.txt'],
+  'Talento Humano': ['reporte_novedades.xlsx', 'acta_entrevista.pdf'],
+  Finanzas: ['conciliacion.xlsx', 'soporte_pago.pdf', 'facturas_causadas.xlsx'],
+  'Servicio al cliente': ['reporte_casos.xlsx', 'captura_pqrs.png'],
+}
+const TASKS = {
+  Operaciones: [['Inventario general pasillo C', 'Contar y reportar diferencias de todas las referencias del pasillo C.'], ['Preparar despacho orden 8812', 'Alistar los 42 pedidos de la orden 8812 antes de las 2 p. m.'], ['Capacitación de montacargas', 'Asistir y firmar el acta de la capacitación de seguridad.']],
+  'Logística': [['Ruta especial Chía – Cajicá', 'Programar y ejecutar la ruta con entregas prioritarias.'], ['Conciliar guías de noviembre', 'Cruzar guías firmadas con la facturación de la transportadora.'], ['Revisión técnico-mecánica', 'Llevar el vehículo asignado a revisión y adjuntar el certificado.']],
+  Comercial: [['Propuesta de distribución 2027', 'Preparar propuesta de almacenamiento y distribución para el cliente.'], ['Actualizar pipeline Q4', 'Depurar oportunidades en el CRM y actualizar probabilidades.']],
+  'Tecnología': [['Migrar reportes a nuevo servidor', 'Mover los reportes de inventario y validar con operaciones.'], ['Configurar equipos nuevos', 'Alistar 5 portátiles para el área comercial.']],
+  'Talento Humano': [['Cierre de novedades de nómina', 'Validar horas extra y licencias antes del corte.'], ['Plan de bienestar 2027', 'Proponer actividades y presupuesto de bienestar.']],
+  Finanzas: [['Cierre contable de noviembre', 'Conciliar bancos y causar facturas pendientes.'], ['Informe de cartera', 'Preparar informe de cartera vencida para gerencia.']],
+  'Servicio al cliente': [['Encuesta de satisfacción', 'Llamar a 30 clientes y registrar la calificación.'], ['Depurar PQRS abiertas', 'Cerrar o escalar las PQRS con más de 5 días.']],
+}
+
+function buildActivities(employees, attendance, today, r, id) {
+  const pick = (arr) => arr[Math.floor(r() * arr.length)]
+  const empById = Object.fromEntries(employees.map((e) => [e.id, e]))
+  const since = addDays(today, -12)
+  const activities = []
+  attendance
+    .filter((a) => a.date >= since && a.workedMins > 0)
+    .forEach((a) => {
+      const e = empById[a.empId]
+      const n = 2 + Math.floor(r() * 3)
+      const weights = Array.from({ length: n }, () => 0.5 + r())
+      const total = weights.reduce((s, w) => s + w, 0)
+      const budget = a.workedMins * (0.65 + r() * 0.3)
+      let cursor = a.in + 10 * 60000
+      weights.forEach((w) => {
+        const minutes = Math.max(15, Math.round((budget * w) / total / 5) * 5)
+        const fn = pick(e.functions)
+        const old = a.date < addDays(today, -2)
+        const roll = r()
+        const status = old ? (roll < 0.82 ? 'validada' : roll < 0.9 ? 'observada' : 'registrada') : 'registrada'
+        activities.push({
+          id: id('AC'), empId: e.id, date: a.date, title: fn, function: fn, area: e.area, sede: a.sede, minutes,
+          description: pick(DESC[e.area]).replace('{n}', 2 + Math.floor(r() * 40)),
+          evidence: r() < 0.4 ? [{ name: pick(EVIDENCE[e.area]), size: Math.round(80 + r() * 2400) * 1024 }] : [],
+          status, comment: status === 'observada' ? 'Por favor adjunta el soporte de esta actividad.' : '',
+          createdAt: cursor + minutes * 60000, startAt: cursor,
+        })
+        cursor += minutes * 60000
+      })
+    })
+
+  const tasks = []
+  const statuses = ['pendiente', 'pendiente', 'en_progreso', 'completada']
+  const prios = ['alta', 'media', 'media', 'baja']
+  const DAY = 86400000
+  employees.filter((e) => e.role === 'worker' && e.id !== 'E001').forEach((e, i) => {
+    const count = i % 3 === 0 ? 2 : 1
+    for (let k = 0; k < count; k++) {
+      const [title, description] = pick(TASKS[e.area])
+      const status = pick(statuses)
+      tasks.push({
+        id: id('T'), empId: e.id, title, description, function: pick(e.functions), priority: pick(prios), status,
+        due: addDays(today, Math.floor(r() * 12) - 3), estimatedHours: 1 + Math.floor(r() * 6), sede: e.sede,
+        assignedBy: 'Mariana Ospina Restrepo', createdAt: Date.now() - Math.floor(r() * 9) * DAY,
+        completedAt: status === 'completada' ? Date.now() - Math.floor(r() * 3) * DAY : null,
+      })
+    }
+  })
+  const mine = [
+    ['Conciliar guías de noviembre', 'Cruzar las guías firmadas con la facturación de la transportadora y reportar diferencias.', 'alta', 'pendiente', 1, 3],
+    ['Programación ruta especial Chía', 'Coordinar vehículo y conductor para las 18 entregas del cliente.', 'media', 'en_progreso', 2, 2],
+    ['Reporte semanal de novedades', 'Consolidar las novedades de despacho de la semana para la gerencia.', 'baja', 'pendiente', 5, 1],
+    ['Inducción a auxiliar nuevo', 'Explicar el proceso de despacho y el uso del sistema a Paola Suárez.', 'media', 'completada', -2, 2],
+  ]
+  mine.forEach(([title, description, priority, status, due, h]) =>
+    tasks.push({ id: id('T'), empId: 'E001', title, description, function: 'Seguimiento de despachos', priority, status, due: addDays(today, due), estimatedHours: h, sede: 'FNZ', assignedBy: 'Mariana Ospina Restrepo', createdAt: Date.now() - 3 * DAY, completedAt: status === 'completada' ? Date.now() - DAY : null }),
+  )
+  return { activities, tasks }
 }

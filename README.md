@@ -11,6 +11,8 @@ Maqueta navegable de una intranet de RR.HH. para mostrar a clientes. Incluye tur
 |---|---|---|
 | Login | Selección de colaborador demo | Acceso de la directora de TH |
 | Turnos | Marcar entrada, descanso y salida en vivo; historial y gráfica | Presencia en tiempo real, historial filtrable, análisis por área y ranking de tardanzas |
+| Sedes | Elige la sede (Montevideo, Funza, Calle 100) al marcar entrada | Sede visible en presencia en vivo e historial; filtro por sede |
+| Actividades | Registro diario por función: tiempo, sede, área, detalle y comprobantes; tareas asignadas | Validar u observar actividades, asignar tareas a uno o varios colaboradores, tablero de tareas y análisis por función/sede/área |
 | Permisos | Vacaciones, permisos, licencias, horas extra y préstamos | Bandeja de aprobación con impacto en nómina y comentarios |
 | Talento Humano | Certificado laboral y desprendibles en PDF | Emisión de documentos, liquidación de nómina y novedades |
 | Financiero | — | Dinero que sale y que se recupera, flujo mensual, costo por área, cartera de préstamos y descuentos por licencias |

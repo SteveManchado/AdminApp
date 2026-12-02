@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Search, UserPlus, ChevronRight } from 'lucide-react'
 import { useApp } from '../../store/AppStore'
 import { Avatar, Badge, Button, Card, Field, Modal, PageHeader, PRESENCE } from '../../components/ui'
-import { SHIFTS } from '../../data/config'
+import { SHIFTS, AREA_FUNCTIONS } from '../../data/config'
 import { money, todayISO } from '../../lib/format'
 
 export default function AdminEmployees() {
@@ -22,7 +22,7 @@ export default function AdminEmployees() {
     ev.preventDefault()
     const id = `E${String(state.employees.length + 1).padStart(3, '0')}`
     const first = f.name.split(' ')[0].toLowerCase()
-    dispatch({ type: 'employee/add', employee: { ...f, id, salary: Number(f.salary), email: `${first}@andinalogistica.co`, phone: '300 000 0000', hireDate: todayISO(), eps: 'Sura', afp: 'Porvenir', bank: 'Bancolombia', account: '***0000', color: '#14b8a6', vacationBalance: 0, status: 'activo', role: 'worker' } })
+    dispatch({ type: 'employee/add', employee: { ...f, id, salary: Number(f.salary), sede: ['Operaciones', 'Logística'].includes(f.area) ? 'MTV' : 'C100', functions: [...AREA_FUNCTIONS[f.area]], email: `${first}@andinalogistica.co`, phone: '300 000 0000', hireDate: todayISO(), eps: 'Sura', afp: 'Porvenir', bank: 'Bancolombia', account: '***0000', color: '#14b8a6', vacationBalance: 0, status: 'activo', role: 'worker' } })
     toast(`${f.name} fue registrado(a)`)
     setAdd(false)
     navigate(`/admin/empleados/${id}`)
@@ -51,18 +51,18 @@ export default function AdminEmployees() {
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead className="border-b border-slate-100 bg-slate-50/70 text-left text-xs font-semibold text-slate-500">
-              <tr>{['Colaborador', 'Área', 'Turno', 'Contrato', 'Salario', 'Hoy', ''].map((h) => <th key={h} className="whitespace-nowrap px-4 py-3">{h}</th>)}</tr>
+              <tr>{[['Colaborador'], ['Área', 'hidden xl:table-cell'], ['Turno'], ['Contrato', 'hidden 2xl:table-cell'], ['Salario'], ['Hoy'], ['']].map(([h, c]) => <th key={h} className={`whitespace-nowrap px-4 py-3 ${c || ''}`}>{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {list.map((e) => {
                 const p = presence(e)
                 return (
                   <tr key={e.id} onClick={() => navigate(`/admin/empleados/${e.id}`)} className="cursor-pointer hover:bg-slate-50/60">
-                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar emp={e} size={34} /><div><p className="font-semibold">{e.name}</p><p className="text-xs text-slate-500">{e.position}</p></div></div></td>
-                    <td className="px-4 py-3">{e.area}</td>
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar emp={e} size={34} /><div className="min-w-0"><p className="whitespace-nowrap font-semibold">{e.name}</p><p className="whitespace-nowrap text-xs text-slate-500">{e.position} <span className="xl:hidden">· {e.area}</span></p></div></div></td>
+                    <td className="hidden px-4 py-3 xl:table-cell">{e.area}</td>
                     <td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span className="h-2 w-2 rounded-full" style={{ background: SHIFTS[e.shift].color }} />{SHIFTS[e.shift].name}</span></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">{e.contract}</td>
-                    <td className="tabular px-4 py-3 font-semibold">{money(e.salary)}</td>
+                    <td className="hidden whitespace-nowrap px-4 py-3 text-slate-500 2xl:table-cell">{e.contract}</td>
+                    <td className="tabular whitespace-nowrap px-4 py-3 font-semibold">{money(e.salary)}</td>
                     <td className="px-4 py-3"><Badge tone={PRESENCE[p].tone} dot>{PRESENCE[p].label}</Badge></td>
                     <td className="px-4 py-3 text-slate-300"><ChevronRight size={16} /></td>
                   </tr>

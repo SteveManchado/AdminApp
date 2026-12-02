@@ -4,7 +4,7 @@ import { CalendarDays, Clock3, AlarmClockOff, TrendingUp } from 'lucide-react'
 import { useApp } from '../../store/AppStore'
 import ClockCard from '../../components/ClockCard'
 import { Card, CardHeader, PageHeader, Stat, Badge, Tabs } from '../../components/ui'
-import { SHIFTS, DAY_NAMES } from '../../data/config'
+import { SHIFTS, DAY_NAMES, SEDES } from '../../data/config'
 import { fmtDay, fmtTime, hm, cx } from '../../lib/format'
 
 export const ATT_STATUS = {
@@ -29,7 +29,7 @@ export default function WorkerShift() {
   return (
     <div className="space-y-5">
       <PageHeader title="Mi turno" subtitle="Marca tu jornada y revisa tu historial de asistencia." />
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <ClockCard />
         <Card>
           <CardHeader title="Mi horario" subtitle={shift.name} icon={CalendarDays} />
@@ -56,7 +56,7 @@ export default function WorkerShift() {
         <h2 className="text-sm font-bold text-ink">Resumen de asistencia</h2>
         <Tabs value={range} onChange={setRange} tabs={[{ value: '7', label: '7 turnos' }, { value: '14', label: '14 turnos' }, { value: '30', label: '30 turnos' }]} />
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Horas trabajadas" value={hm(worked)} icon={Clock3} />
         <Stat label="Turnos registrados" value={recent.length} icon={CalendarDays} tone="sky" />
         <Stat label="Llegadas tarde" value={late} icon={AlarmClockOff} tone={late ? 'amber' : 'emerald'} />
@@ -86,13 +86,14 @@ export default function WorkerShift() {
           <table className="w-full text-sm">
             <thead className="border-y border-slate-100 bg-slate-50/70 text-left text-xs font-semibold text-slate-500">
               <tr>
-                {['Fecha', 'Entrada', 'Salida', 'Descanso', 'Trabajado', 'Extra', 'Estado'].map((h) => <th key={h} className="px-5 py-2.5">{h}</th>)}
+                {['Fecha', 'Sede', 'Entrada', 'Salida', 'Descanso', 'Trabajado', 'Extra', 'Estado'].map((h) => <th key={h} className="px-5 py-2.5">{h}</th>)}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {recent.map((a) => (
                 <tr key={a.id} className="hover:bg-slate-50/60">
                   <td className="px-5 py-3 font-semibold capitalize">{fmtDay(a.date)}</td>
+                  <td className="whitespace-nowrap px-5 py-3">{a.sede ? SEDES[a.sede].short : '—'}</td>
                   <td className="tabular px-5 py-3">{fmtTime(a.in)}</td>
                   <td className="tabular px-5 py-3">{fmtTime(a.out)}</td>
                   <td className="tabular px-5 py-3">{a.breakMins ? hm(a.breakMins) : '—'}</td>
@@ -110,7 +111,7 @@ export default function WorkerShift() {
             <div key={a.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div>
                 <p className="text-sm font-semibold capitalize">{fmtDay(a.date)}</p>
-                <p className="tabular text-xs text-slate-500">{a.in ? `${fmtTime(a.in)} → ${fmtTime(a.out)}` : 'Sin marcación'}</p>
+                <p className="tabular text-xs text-slate-500">{a.in ? `${fmtTime(a.in)} → ${fmtTime(a.out)} · ${SEDES[a.sede]?.short}` : 'Sin marcación'}</p>
               </div>
               <div className="text-right">
                 <p className="tabular text-sm font-bold">{a.workedMins ? hm(a.workedMins) : '—'}</p>

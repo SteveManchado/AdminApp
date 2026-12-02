@@ -82,15 +82,15 @@ export default function AdminFinance() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Costo total empleador" value={moneyShort(s.gross + s.employer)} icon={Landmark} />
         <Stat label="Horas extra y recargos" value={moneyShort(s.extras)} icon={PiggyBank} tone="amber" />
         <Stat label="Préstamos activos" value={state.loans.filter((l) => l.status === 'activo').length} hint={moneyShort(portfolio) + ' en cartera'} icon={HandCoins} tone="emerald" />
         <Stat label="Descuentos licencias" value={moneyShort(s.leaves)} hint={`${leaves.length} colaborador(es)`} icon={CalendarX2} tone="rose" />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
           <CardHeader title="Flujo mensual" subtitle="Millones COP · salidas (−) y recuperaciones (+)" />
           <div className="h-80 px-2 pb-3 pt-4">
             <ResponsiveContainer>

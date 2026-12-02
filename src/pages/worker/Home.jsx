@@ -36,11 +36,11 @@ export default function WorkerHome() {
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">{me.name.split(' ')[0]} 👋</h1>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <ClockCard compact />
         <Card className="p-4 sm:p-5">
           <p className="text-sm font-bold text-ink">Accesos rápidos</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6 xl:grid-cols-3">
             {quick.map((q) => {
               const inner = (
                 <>
@@ -61,7 +61,7 @@ export default function WorkerHome() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Card className="p-4">
           <p className="text-xs font-semibold text-slate-500">Vacaciones disponibles</p>
           <p className="mt-1 text-2xl font-extrabold text-ink">{me.vacationBalance} <span className="text-sm font-semibold text-slate-400">días</span></p>
@@ -91,7 +91,7 @@ export default function WorkerHome() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <Card>
           <CardHeader title="Mis solicitudes recientes" action={<Link to="/app/solicitudes" className="flex items-center text-xs font-semibold text-brand-600">Ver todas <ChevronRight size={14} /></Link>} />
           <div className="mt-2 divide-y divide-slate-100 pb-2">

@@ -3,6 +3,7 @@ import { Plus, HandCoins, Trash2 } from 'lucide-react'
 import { useApp } from '../../store/AppStore'
 import RequestForm from '../../components/RequestForm'
 import RequestItem, { requestDetail } from '../../components/RequestItem'
+import { EvidenceChip } from '../../components/ActivityForm'
 import { Button, Card, CardHeader, Empty, Modal, PageHeader, Progress, StatusBadge, Tabs } from '../../components/ui'
 import { REQUEST_TYPES } from '../../data/config'
 import { fmtDate, fmtTime, money } from '../../lib/format'
@@ -21,7 +22,7 @@ export default function WorkerRequests() {
     <div className="space-y-5">
       <PageHeader title="Solicitudes" subtitle="Vacaciones, permisos, licencias, horas extra y préstamos." actions={<Button icon={Plus} onClick={() => setForm(true)}>Nueva solicitud</Button>} />
 
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <Card>
           <div className="px-4 pt-4 sm:px-5">
             <Tabs value={tab} onChange={setTab} tabs={[{ value: 'todas', label: 'Todas', count: mine.length }, { value: 'pendiente', label: 'Pendientes', count: count('pendiente') }, { value: 'aprobada', label: 'Aprobadas', count: count('aprobada') }, { value: 'rechazada', label: 'Rechazadas', count: count('rechazada') }]} />
@@ -82,6 +83,7 @@ export default function WorkerRequests() {
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">Fecha revisión</dt><dd className="text-right">{fmtDate(new Date(detail.reviewedAt))} · {fmtTime(detail.reviewedAt)}</dd></div>
               </>
             )}
+            {detail.evidence?.length > 0 && <div><p className="label">Soportes</p><div className="flex flex-wrap gap-1.5">{detail.evidence.map((f, i) => <EvidenceChip key={i} file={f} />)}</div></div>}
             {detail.comment && <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">💬 {detail.comment}</div>}
           </dl>
         )}

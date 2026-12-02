@@ -39,7 +39,7 @@ export default function WorkerProfile() {
           </div>
         </div>
       </Card>
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader title="Información personal" />
           <InfoGrid items={[[BadgeCheck, 'Documento', `C.C. ${me.document}`], [Mail, 'Correo', me.email], [Phone, 'Celular', me.phone], [Building2, 'Sede', 'Bogotá · Montevideo']]} />

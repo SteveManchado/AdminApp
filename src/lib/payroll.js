@@ -41,11 +41,15 @@ export function payslip(emp, mk, state) {
   }
 
   const deductions = []
-  const leaveDays = mine.filter((q) => q.type === 'licencia').reduce((s, q) => s + daysInMonth(q.from, q.to, mk), 0)
+  const leaves = mine.filter((q) => q.type === 'licencia')
+  const leaveDays = leaves.filter((q) => q.days).reduce((s, q) => s + daysInMonth(q.from, q.to, mk), 0)
+  const leaveHours = leaves.filter((q) => !q.days && q.hours && inMonth(q.from, mk)).reduce((s, q) => s + q.hours, 0)
   if (leaveDays) deductions.push({ concept: 'Licencia no remunerada', qty: `${leaveDays} días`, value: Math.round(daily * leaveDays), kind: 'licencia' })
+  if (leaveHours) deductions.push({ concept: 'Licencia no remunerada', qty: `${leaveHours} h`, value: Math.round(hourly * leaveHours), kind: 'licencia' })
 
   const transport = earnings.find((e) => e.concept === 'Auxilio de transporte')?.value || 0
-  const ibc = earnings.reduce((s, e) => s + e.value, 0) - transport - (deductions[0]?.value || 0)
+  const leaveTotal = deductions.filter((d) => d.kind === 'licencia').reduce((s, d) => s + d.value, 0)
+  const ibc = earnings.reduce((s, e) => s + e.value, 0) - transport - leaveTotal
   deductions.push({ concept: 'Aporte salud (4%)', qty: '', value: Math.round(ibc * P.salud), kind: 'ss' })
   deductions.push({ concept: 'Aporte pensión (4%)', qty: '', value: Math.round(ibc * P.pension), kind: 'ss' })
   if (emp.salary >= P.smmlv * 4) deductions.push({ concept: 'Fondo de solidaridad (1%)', qty: '', value: Math.round(ibc * P.fondoSolidaridad), kind: 'ss' })

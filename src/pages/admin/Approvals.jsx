@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Check, X, Info } from 'lucide-react'
+import { Check, X, Info, Paperclip } from 'lucide-react'
+import { EvidenceChip } from '../../components/ActivityForm'
 import { useApp } from '../../store/AppStore'
 import { Avatar, Button, Card, Empty, Field, Modal, PageHeader, StatusBadge, Tabs, Badge } from '../../components/ui'
 import { REQ_ICON, REQ_TONE, requestDetail } from '../../components/RequestItem'
@@ -28,7 +29,7 @@ export default function AdminApprovals() {
   const impact = (q) => {
     const e = empById[q.empId]
     if (q.type === 'vacaciones') return `Saldo actual ${e.vacationBalance} días → quedarían ${Math.max(0, e.vacationBalance - q.days)} días.`
-    if (q.type === 'licencia') return `Descuento en nómina: ${money((e.salary / 30) * q.days)} (${q.days} días no remunerados).`
+    if (q.type === 'licencia') return q.days ? `Descuento en nómina: ${money((e.salary / 30) * q.days)} (${q.days} días no remunerados).` : `Descuento en nómina: ${money((e.salary / PAYROLL.horasMes) * q.hours)} (${q.hours} horas no remuneradas).`
     if (q.type === 'horas_extra') return `Costo estimado: ${money((e.salary / PAYROLL.horasMes) * q.hours * PAYROLL.extra[q.extraType].factor)} (${q.extraType}, x${PAYROLL.extra[q.extraType].factor}).`
     if (q.type === 'prestamo') {
       const cuota = q.amount / q.installments
@@ -42,7 +43,7 @@ export default function AdminApprovals() {
   return (
     <div className="space-y-5">
       <PageHeader title="Aprobaciones" subtitle="Gestiona vacaciones, permisos, licencias, horas extra y préstamos." />
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <Tabs value={status} onChange={setStatus} tabs={[{ value: 'pendiente', label: 'Pendientes', count: count('pendiente') }, { value: 'aprobada', label: 'Aprobadas', count: count('aprobada') }, { value: 'rechazada', label: 'Rechazadas', count: count('rechazada') }, { value: 'todas', label: 'Histórico' }]} />
         <div className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {[['todos', 'Todos'], ...Object.entries(REQUEST_TYPES).map(([k, v]) => [k, v.label])].map(([k, l]) => (
@@ -74,7 +75,7 @@ export default function AdminApprovals() {
               <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
                 <span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-lg', REQ_TONE[q.type])}><Icon size={17} /></span>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold">{REQUEST_TYPES[q.type].label}</p>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold">{REQUEST_TYPES[q.type].label}{q.evidence?.length > 0 && <Badge tone="brand"><Paperclip size={10} /> {q.evidence.length} soporte{q.evidence.length > 1 ? "s" : ""}</Badge>}</p>
                   <p className="truncate text-xs text-slate-500">{requestDetail(q)} · “{q.reason}”</p>
                 </div>
               </div>
@@ -111,6 +112,7 @@ export default function AdminApprovals() {
               <div className="rounded-xl bg-slate-50 p-3"><p className="text-slate-500">Enviada</p><p className="font-semibold">{fmtDate(new Date(sel.createdAt))} · {fmtTime(sel.createdAt)}</p></div>
             </div>
             <div className="rounded-xl bg-slate-50 p-3 text-xs"><p className="text-slate-500">Motivo</p><p className="font-semibold">{sel.reason}</p></div>
+            <div><p className="label">Soportes</p>{sel.evidence?.length ? <div className="flex flex-wrap gap-1.5">{sel.evidence.map((f, i) => <EvidenceChip key={i} file={f} />)}</div> : <p className="text-xs text-slate-400">El colaborador no adjuntó soportes.</p>}</div>
             <div className="flex gap-2 rounded-xl bg-brand-50 p-3 text-xs text-brand-800"><Info size={16} className="shrink-0" /> {impact(sel)}</div>
             <div className="flex flex-wrap gap-2 text-xs">
               <Badge>{empById[sel.empId].shift === 'ADM' ? 'Administrativo' : `Turno ${empById[sel.empId].shift}`}</Badge>
