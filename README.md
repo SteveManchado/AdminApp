@@ -1,3 +1,13 @@
+# Kairo · HR intranet (demo)
+
+**Live demo: [kairoapp.v3d1.com](https://kairoapp.v3d1.com)** · React · Vite · runs entirely in the browser
+
+A clickable HR intranet built to show clients what their own system could look like. Workers clock in and out by site, log daily activities and request leave or loans; admins see live attendance, approve requests with their payroll impact, issue PDF certificates and payslips, and follow costs by area. Each role has its own views. All data is fictional (a made-up 32-person logistics company) and saved in `localStorage`.
+
+> Documentación completa en español abajo.
+
+---
+
 # Kairo · Intranet de Talento Humano (demo visual)
 
 Maqueta navegable de una intranet de RR.HH. para mostrar a clientes. Incluye turnos, permisos, nómina y finanzas, con datos simulados. **No tiene backend**: todo corre en el navegador y las acciones se guardan en `localStorage`.
